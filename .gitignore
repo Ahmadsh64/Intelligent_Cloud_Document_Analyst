@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# n8n
+.n8n/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Outputs (keep folder, ignore contents)
+output_docs/*
+!output_docs/.gitkeep
+incoming_docs/*
+!incoming_docs/.gitkeep
+
+# Secrets
+*.key
+credentials.json

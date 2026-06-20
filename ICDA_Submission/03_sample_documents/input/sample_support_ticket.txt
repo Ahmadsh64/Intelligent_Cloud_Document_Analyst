@@ -1,0 +1,17 @@
+SUPPORT TICKET #NW-88421
+Severity: HIGH
+Reported: 2026-05-09 06:22 UTC
+
+Reporter: Maria Lopez (SRE Lead), Northwind Robotics
+
+Summary:
+Intermittent HTTP 503 errors on production Kubernetes cluster prod-eu-west-1
+since approximately 06:15 UTC. Checkout success rate dropped to 96.9%.
+Estimated revenue impact: $8,400 for the morning window.
+
+Customer request:
+- Investigate ingress controller logs around 06:15 UTC
+- Confirm whether errors correlate with Acme platform maintenance
+- Provide ETA for full mitigation and executive status update
+
+Affected service: Managed Kubernetes (standard plan), EU-West region.

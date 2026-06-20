@@ -1,0 +1,30 @@
+INVOICE #INV-2026-0142
+
+From: Acme Cloud Services Ltd.
+      123 Cloud Avenue, San Francisco, CA 94107
+
+To:   Northwind Robotics Inc.
+      Attn: Jane Doe, Procurement
+      88 Industrial Way, Boston, MA 02118
+
+Issue date:    2026-05-01
+Due date:      2026-05-31
+Payment terms: Net 30
+
+----------------------------------------------------------------
+ITEM                                       QTY     UNIT     TOTAL
+----------------------------------------------------------------
+Managed Kubernetes (standard plan)          1    $3,200   $3,200
+Object storage (per TB-month)               4      $120     $480
+Premium support (monthly retainer)          1      $570     $570
+----------------------------------------------------------------
+                                       SUBTOTAL              $4,250
+                                       TAX (0%)                  $0
+                                       TOTAL DUE             $4,250
+----------------------------------------------------------------
+
+Notes:
+- Please remit payment via ACH to the account on file.
+- For billing questions, contact billing@acmecloud.example.
+
+Authorized signatory: John Smith, Account Manager

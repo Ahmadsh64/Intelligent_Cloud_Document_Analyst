@@ -1,0 +1,539 @@
+{
+  "name": "ICDA - Docker poll + host extract (reliable)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "trg-schedule",
+      "name": "Poll every 30s",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Poll incoming_docs inside the container mount (repo root at /data).\n// Skip files already present in merged JSON outputs under output_docs.\nconst fs = require('fs');\nconst path = require('path');\nconst incomingDir = '/data/incoming_docs';\nconst outDir = '/data/output_docs';\nconst processed = new Set();\ntry {\n  for (const f of fs.readdirSync(outDir)) {\n    if (!f.endsWith('.json') || f.startsWith('.')) continue;\n    try {\n      const j = JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'));\n      if (j.filename) processed.add(j.filename);\n    } catch (e) {}\n  }\n} catch (e) {}\nconst items = [];\ntry {\n  for (const name of fs.readdirSync(incomingDir)) {\n    if (name.startsWith('.') || name === '.gitkeep') continue;\n    const full = path.join(incomingDir, name);\n    let st;\n    try { st = fs.statSync(full); } catch (e) { continue; }\n    if (!st.isFile()) continue;\n    if (processed.has(name)) continue;\n    items.push({ json: { filename: name, path: full } });\n  }\n} catch (e) {\n  return [];\n}\nreturn items;"
+      },
+      "id": "code-list-incoming",
+      "name": "List new files in incoming_docs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/extract",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filename: $json.filename }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "http-extract",
+      "name": "Extract via Metadata API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse extractor output: Execute Command uses stdout; POST /extract returns the object directly.\nconst item = $input.first().json;\nif (item && typeof item.extracted_text === 'string' && item.filename) {\n  if (item.error) {\n    throw new Error('Extractor reported: ' + item.error);\n  }\n  return [{ json: item }];\n}\nconst raw = (item.stdout || '').trim();\nif (!raw) {\n  throw new Error('Extractor produced no output. Check stderr.');\n}\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (err) {\n  throw new Error('Could not parse extractor stdout as JSON: ' + err.message + '\\nRaw: ' + raw.slice(0, 400));\n}\nif (parsed.error) {\n  throw new Error('Extractor reported: ' + parsed.error);\n}\nreturn [{ json: parsed }];"
+      },
+      "id": "code-parse-extract",
+      "name": "Parse Extraction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build the Gemini prompt. The model is instructed to return JSON only.\n// Truncate very long inputs so we stay inside the context window safely.\nconst MAX_CHARS = 18000;\nconst extracted = ($json.extracted_text || '').slice(0, MAX_CHARS);\n\nconst prompt = [\n  'You are a document intelligence assistant for business documents',\n  '(contracts, invoices, purchase orders, vendor agreements).',\n  'Analyze the following document text and return ONLY a valid JSON object',\n  'with these exact fields, no markdown, no commentary:',\n  '',\n  '{',\n  '  \"summary\": \"2-3 sentence summary of the document\",',\n  '  \"classification\": \"one of: [invoice, report, contract, ticket, article, other]\",',\n  '  \"sentiment\": \"one of: [positive, neutral, negative]\",',\n  '  \"entities\": {',\n  '    \"people\": [\"list of person names\"],',\n  '    \"organizations\": [\"list of org names\"],',\n  '    \"dates\": [\"list of dates mentioned\"],',\n  '    \"amounts\": [\"list of monetary amounts\"]',\n  '  },',\n  '  \"action_items\": [\"list of recommended actions\"],',\n  '  \"confidence_score\": 0.0 to 1.0',\n  '}',\n  '',\n  'Document text:',\n  extracted,\n].join('\\n');\n\nreturn [{ json: { ...$json, prompt } }];"
+      },
+      "id": "code-build-prompt",
+      "name": "Build Gemini Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      },
+      "id": "wait-rate-limit",
+      "name": "Wait (rate limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{ \"text\": {{ JSON.stringify($json.prompt) }} }]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.2,\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {
+          "timeout": 60000,
+          "retry": {
+            "retryEnabled": true,
+            "maxTries": 3,
+            "waitBetweenTries": 2000
+          }
+        }
+      },
+      "id": "http-gemini",
+      "name": "Gemini Analyze",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
+          "name": "Gemini API Key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gemini returns: candidates[0].content.parts[0].text which is a JSON string\n// (we asked for responseMimeType: application/json). Parse it defensively.\nconst extraction = $('Parse Extraction').first().json;\nconst response = $input.first().json;\n\nconst candidate = response?.candidates?.[0];\nconst text = candidate?.content?.parts?.[0]?.text;\nif (!text) {\n  throw new Error('Gemini response missing candidates[0].content.parts[0].text');\n}\n\n// Strip code fences if the model wrapped JSON anyway.\nlet clean = text.trim();\nif (clean.startsWith('```')) {\n  clean = clean.replace(/^```(?:json)?/i, '').replace(/```\\s*$/,'').trim();\n}\n\nlet analysis;\ntry {\n  analysis = JSON.parse(clean);\n} catch (err) {\n  throw new Error('Could not parse Gemini JSON: ' + err.message + '\\nRaw: ' + clean.slice(0, 500));\n}\n\n// Normalise entity shape so the API contract stays stable.\nanalysis.entities = Object.assign(\n  { people: [], organizations: [], dates: [], amounts: [] },\n  analysis.entities || {}\n);\nanalysis.action_items = analysis.action_items || [];\nanalysis.confidence_score = typeof analysis.confidence_score === 'number' ? analysis.confidence_score : 0.5;\n\nreturn [{ json: { ...analysis, filename: extraction.filename, file_type: extraction.file_type } }];"
+      },
+      "id": "code-parse-gemini",
+      "name": "Parse Gemini JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/enrich",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000,
+          "retry": {
+            "retryEnabled": true,
+            "maxTries": 3,
+            "waitBetweenTries": 1000
+          }
+        }
+      },
+      "id": "http-enrich",
+      "name": "Metadata API /enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1780,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge Gemini analysis with Metadata API enrichment and write artefacts.\n// Output one merged record forward, and persist a JSON + Markdown report.\nconst fs = require('fs');\nconst path = require('path');\n\nconst gemini = $('Parse Gemini JSON').first().json;\nconst enrich = $input.first().json;\nconst extraction = $('Parse Extraction').first().json;\n\nconst summary = gemini.summary || '';\nconst truncatedSummary = summary.length > 500 ? summary.slice(0, 497) + '...' : summary;\n\nconst merged = {\n  document_id: enrich.document_id,\n  filename: extraction.filename,\n  file_type: extraction.file_type,\n  processed_at: enrich.processed_at,\n  classification: enrich.classification,\n  department: enrich.department,\n  sentiment: gemini.sentiment,\n  confidence_score: enrich.confidence_score,\n  summary,\n  summary_short: truncatedSummary,\n  routing_tag: enrich.routing_tag,\n  sensitivity: enrich.sensitivity,\n  action_items: gemini.action_items || [],\n  entities: gemini.entities,\n  entity_completeness: enrich.entity_completeness,\n  domain_scenario: enrich.domain_scenario,\n};\n\n// Build a human-readable Markdown report.\nconst md = [\n  '# ' + merged.filename,\n  '',\n  '- Document ID: ' + merged.document_id,\n  '- Processed at: ' + merged.processed_at,\n  '- Classification: ' + merged.classification + ' (' + merged.department + ')',\n  '- Sentiment: ' + merged.sentiment,\n  '- Sensitivity: ' + merged.sensitivity,\n  '- Routing tag: ' + merged.routing_tag,\n  '- Confidence: ' + merged.confidence_score,\n  '',\n  '## Summary',\n  '',\n  merged.summary,\n  '',\n  '## Action items',\n  '',\n  (merged.action_items || []).map(a => '- ' + a).join('\\n') || '_None_',\n  '',\n  '## Entities',\n  '',\n  '```json',\n  JSON.stringify(merged.entities, null, 2),\n  '```',\n].join('\\n');\n\n// Write artefacts. Output directory must exist (it does in the repo template).\nconst outDir = '/data/output_docs';\nconst baseName = path.parse(merged.filename).name + '_' + merged.document_id.slice(0, 8);\nconst jsonPath = path.join(outDir, baseName + '.json');\nconst mdPath = path.join(outDir, baseName + '.md');\n\nfs.writeFileSync(jsonPath, JSON.stringify(merged, null, 2), 'utf8');\nfs.writeFileSync(mdPath, md, 'utf8');\n\nmerged.output_json_path = jsonPath;\nmerged.output_md_path = mdPath;\nmerged.action_items_text = (merged.action_items || []).join(', ');\n\nreturn [{ json: merged }];"
+      },
+      "id": "code-merge-and-write",
+      "name": "Merge & Save Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document_id": "={{ $json.document_id }}",
+            "filename": "={{ $json.filename }}",
+            "file_type": "={{ $json.file_type }}",
+            "processed_at": "={{ $json.processed_at }}",
+            "classification": "={{ $json.classification }}",
+            "department": "={{ $json.department }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "summary": "={{ $json.summary_short }}",
+            "routing_tag": "={{ $json.routing_tag }}",
+            "sensitivity": "={{ $json.sensitivity }}",
+            "action_items": "={{ $json.action_items_text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "document_id",
+              "displayName": "document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filename",
+              "displayName": "filename",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_type",
+              "displayName": "file_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification",
+              "displayName": "classification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "routing_tag",
+              "displayName": "routing_tag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sensitivity",
+              "displayName": "sensitivity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "action_items",
+              "displayName": "action_items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sheets-append",
+      "name": "Append to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_RECIPIENT_EMAIL",
+        "subject": "=[{{ $json.classification }}] New document processed: {{ $json.filename }}",
+        "emailType": "html",
+        "message": "=<h2>Document Processed</h2>\n<p><b>File:</b> {{ $json.filename }}</p>\n<p><b>Classification:</b> {{ $json.classification }} ({{ $json.department }})</p>\n<p><b>Sentiment:</b> {{ $json.sentiment }}</p>\n<p><b>Sensitivity:</b> {{ $json.sensitivity }}</p>\n<p><b>Routing tag:</b> {{ $json.routing_tag }}</p>\n<p><b>Confidence:</b> {{ $json.confidence_score }}</p>\n<h3>Summary</h3>\n<p>{{ $json.summary }}</p>\n<h3>Action items</h3>\n<p>{{ ($json.action_items || []).map(a => '&bull; ' + a).join('<br>') || '<i>None</i>' }}</p>\n<hr>\n<p><i>Sent automatically by n8n + Gemini Document Analyst</i></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "gmail-send",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2440,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate any error from a previous node into a single log line.\nconst fs = require('fs');\nconst path = require('path');\n\nconst input = $input.first().json || {};\nconst err = input.error || input;\nconst stage = 'pipeline';\n\nconst entry = {\n  timestamp: new Date().toISOString(),\n  stage,\n  message: err.message || String(err),\n  details: err,\n};\n\nconst logDir = '/data/output_docs';\nconst logPath = path.join(logDir, 'errors.log');\nfs.appendFileSync(logPath, JSON.stringify(entry) + '\\n', 'utf8');\n\nreturn [{ json: entry }];"
+      },
+      "id": "code-log-error",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        540
+      ]
+    }
+  ],
+  "connections": {
+    "Poll every 30s": {
+      "main": [
+        [
+          {
+            "node": "List new files in incoming_docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List new files in incoming_docs": {
+      "main": [
+        [
+          {
+            "node": "Extract via Metadata API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract via Metadata API": {
+      "main": [
+        [
+          {
+            "node": "Parse Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Extraction": {
+      "main": [
+        [
+          {
+            "node": "Build Gemini Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Gemini Prompt": {
+      "main": [
+        [
+          {
+            "node": "Wait (rate limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (rate limit)": {
+      "main": [
+        [
+          {
+            "node": "Gemini Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Analyze": {
+      "main": [
+        [
+          {
+            "node": "Parse Gemini JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Gemini JSON": {
+      "main": [
+        [
+          {
+            "node": "Metadata API /enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metadata API /enrich": {
+      "main": [
+        [
+          {
+            "node": "Merge & Save Files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Save Files": {
+      "main": [
+        [
+          {
+            "node": "Append to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": [
+    {
+      "name": "icda"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

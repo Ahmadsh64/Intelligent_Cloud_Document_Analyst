@@ -1,0 +1,8 @@
+﻿PLACEHOLDER ג€” add before submitting:
+
+1. google_sheets.png  ג€” screenshot of sheet with all required columns + one row
+   OR google_sheets_link.txt with share URL
+
+2. gmail_notification.png ג€” email from Send Email node
+
+Optional: n8n_execution_success.png

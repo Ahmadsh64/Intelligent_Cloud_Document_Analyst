@@ -1,0 +1,43 @@
+{
+  "document_id": "dc5be4d0-2748-4536-aa05-644a49723320",
+  "filename": "sample_support_ticket.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-16T10:38:38.319608+00:00",
+  "classification": "ticket",
+  "department": "Support",
+  "sentiment": "negative",
+  "confidence_score": 0.986,
+  "summary": "This document is a high-severity support ticket (TCK-58231) submitted by Maria Lopez from Northwind, reporting intermittent 503 Service Unavailable errors on their production Kubernetes cluster since 06:15 UTC. The issue impacts checkout success rates, increases customer support volume, and has an estimated revenue impact of $8,400 in the last 4 hours. The reporter is frustrated and requests an executive update.",
+  "summary_short": "This document is a high-severity support ticket (TCK-58231) submitted by Maria Lopez from Northwind, reporting intermittent 503 Service Unavailable errors on their production Kubernetes cluster since 06:15 UTC. The issue impacts checkout success rates, increases customer support volume, and has an estimated revenue impact of $8,400 in the last 4 hours. The reporter is frustrated and requests an executive update.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Investigate ingress controller logs for the affected timeframe.",
+    "Confirm whether the recent Acme platform maintenance is related.",
+    "Provide an ETA for full mitigation."
+  ],
+  "entities": {
+    "people": [
+      "Maria Lopez"
+    ],
+    "organizations": [
+      "Northwind",
+      "Acme"
+    ],
+    "dates": [
+      "2026-05-09",
+      "08:42 UTC",
+      "06:15 UTC this morning",
+      "last 24 hours",
+      "~15 minutes",
+      "last 4 hours",
+      "this morning",
+      "end of day"
+    ],
+    "amounts": [
+      "$8,400"
+    ]
+  },
+  "entity_completeness": 1,
+  "domain_scenario": "business"
+}

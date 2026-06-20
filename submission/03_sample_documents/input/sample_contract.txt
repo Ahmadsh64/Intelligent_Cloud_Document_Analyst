@@ -1,0 +1,21 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+Effective date: 2026-05-05
+Term: two (2) years
+
+Parties:
+  Northwind Robotics Inc., 88 Industrial Way, Boston, MA 02118
+  Acme Cloud Services Ltd., 123 Cloud Avenue, San Francisco, CA 94107
+
+Purpose:
+The parties wish to evaluate a managed cloud services partnership and may
+exchange confidential technical, financial, and business information.
+
+Obligations:
+Each party agrees to protect the other party's Confidential Information and
+use it only for the stated purpose. Disclosure to employees and advisors
+with a need to know is permitted under equivalent confidentiality terms.
+
+Signatures:
+  Jane Doe, Procurement — Northwind Robotics Inc.
+  John Smith, Account Manager — Acme Cloud Services Ltd.

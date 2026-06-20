@@ -1,0 +1,6 @@
+{
+  "include": ["samples", "scripts", "services"],
+  "extraPaths": ["services/metadata_api"],
+  "pythonVersion": "3.10",
+  "typeCheckingMode": "basic"
+}

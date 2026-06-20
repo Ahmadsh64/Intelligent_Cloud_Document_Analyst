@@ -1,0 +1,34 @@
+{
+  "document_id": "5d25958c-96a4-4beb-8823-c55445fd178a",
+  "filename": "sample_contract.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-17T17:18:10.929285+00:00",
+  "classification": "contract",
+  "department": "Legal",
+  "sentiment": "neutral",
+  "confidence_score": 0.855,
+  "summary": "Mutual non-disclosure agreement between Northwind Robotics and Acme Cloud Services, effective 2026-05-05, with a two-year term governing exchange of confidential information for evaluating a managed cloud services partnership.",
+  "summary_short": "Mutual non-disclosure agreement between Northwind Robotics and Acme Cloud Services, effective 2026-05-05, with a two-year term governing exchange of confidential information for evaluating a managed cloud services partnership.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Counter-signatures must be returned by procurement",
+    "Calendar a renewal review 2028-05-05"
+  ],
+  "entities": {
+    "people": [
+      "Jane Doe",
+      "John Smith"
+    ],
+    "organizations": [
+      "Northwind Robotics Inc.",
+      "Acme Cloud Services Ltd."
+    ],
+    "dates": [
+      "2026-05-05"
+    ],
+    "amounts": []
+  },
+  "entity_completeness": 0.75,
+  "domain_scenario": "business"
+}

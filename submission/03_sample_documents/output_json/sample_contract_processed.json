@@ -1,0 +1,35 @@
+{
+  "document_id": "d5415bc3-0940-49ad-93f5-673b434cbc12",
+  "filename": "sample_contract.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-16T10:37:55.872298+00:00",
+  "classification": "contract",
+  "department": "Legal",
+  "sentiment": "neutral",
+  "confidence_score": 0.911,
+  "summary": "This document is a Mutual Non-Disclosure Agreement (NDA) between Northwind Robotics Inc. and Acme Cloud Services Ltd., effective May 5, 2026. Its purpose is to allow the parties to explore a potential business relationship concerning managed cloud services while protecting any confidential information exchanged for a term of two years.",
+  "summary_short": "This document is a Mutual Non-Disclosure Agreement (NDA) between Northwind Robotics Inc. and Acme Cloud Services Ltd., effective May 5, 2026. Its purpose is to allow the parties to explore a potential business relationship concerning managed cloud services while protecting any confidential information exchanged for a term of two years.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Protect confidential information with at least the same degree of care as own confidential information",
+    "Use confidential information solely for the purpose of exploring the potential business relationship"
+  ],
+  "entities": {
+    "people": [
+      "Jane Doe",
+      "John Smith"
+    ],
+    "organizations": [
+      "Northwind Robotics Inc.",
+      "Acme Cloud Services Ltd."
+    ],
+    "dates": [
+      "May 5, 2026",
+      "2026-05-05"
+    ],
+    "amounts": []
+  },
+  "entity_completeness": 0.75,
+  "domain_scenario": "business"
+}

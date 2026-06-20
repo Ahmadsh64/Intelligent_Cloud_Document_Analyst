@@ -1,0 +1,42 @@
+{
+  "document_id": "21d5e1ea-ed6c-4561-acbc-f9672258c610",
+  "filename": "sample_invoice.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-16T10:38:18.777177+00:00",
+  "classification": "invoice",
+  "department": "Finance",
+  "sentiment": "neutral",
+  "confidence_score": 0.986,
+  "summary": "This document is an invoice, INV-2026-0142, from Acme Cloud Services Ltd. to Northwind Robotics Inc. for cloud services rendered. The total amount due is $4,250, with an issue date of 2026-05-01 and a due date of 2026-05-31.",
+  "summary_short": "This document is an invoice, INV-2026-0142, from Acme Cloud Services Ltd. to Northwind Robotics Inc. for cloud services rendered. The total amount due is $4,250, with an issue date of 2026-05-01 and a due date of 2026-05-31.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Remit payment via ACH to the account on file.",
+    "Contact billing@acmecloud.example for billing questions."
+  ],
+  "entities": {
+    "people": [
+      "Jane Doe",
+      "John Smith"
+    ],
+    "organizations": [
+      "Acme Cloud Services Ltd.",
+      "Northwind Robotics Inc."
+    ],
+    "dates": [
+      "2026-05-01",
+      "2026-05-31"
+    ],
+    "amounts": [
+      "$3,200",
+      "$120",
+      "$480",
+      "$570",
+      "$4,250",
+      "$0"
+    ]
+  },
+  "entity_completeness": 1,
+  "domain_scenario": "business"
+}

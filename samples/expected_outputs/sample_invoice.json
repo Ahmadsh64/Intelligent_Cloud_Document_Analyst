@@ -1,0 +1,40 @@
+{
+  "document_id": "7d117729-f2bc-4991-9983-9a7caa7dbf94",
+  "filename": "sample_invoice.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-17T17:18:10.924394+00:00",
+  "classification": "invoice",
+  "department": "Finance",
+  "sentiment": "neutral",
+  "confidence_score": 0.951,
+  "summary": "Invoice #INV-2026-0142 from Acme Cloud Services to Northwind Robotics for $4,250 covering managed Kubernetes, object storage, and premium support. Issued 2026-05-01 and due 2026-05-31 under Net 30 terms.",
+  "summary_short": "Invoice #INV-2026-0142 from Acme Cloud Services to Northwind Robotics for $4,250 covering managed Kubernetes, object storage, and premium support. Issued 2026-05-01 and due 2026-05-31 under Net 30 terms.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Approve payment by 2026-05-31",
+    "Verify ACH details with billing@acmecloud.example"
+  ],
+  "entities": {
+    "people": [
+      "Jane Doe",
+      "John Smith"
+    ],
+    "organizations": [
+      "Acme Cloud Services Ltd.",
+      "Northwind Robotics Inc."
+    ],
+    "dates": [
+      "2026-05-01",
+      "2026-05-31"
+    ],
+    "amounts": [
+      "$3,200",
+      "$480",
+      "$570",
+      "$4,250"
+    ]
+  },
+  "entity_completeness": 1.0,
+  "domain_scenario": "business"
+}

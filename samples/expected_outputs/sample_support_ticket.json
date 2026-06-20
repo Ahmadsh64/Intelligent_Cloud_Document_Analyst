@@ -1,0 +1,36 @@
+{
+  "document_id": "44375485-63a0-4c46-aafe-e63672d69780",
+  "filename": "sample_support_ticket.txt",
+  "file_type": "txt",
+  "processed_at": "2026-05-17T17:18:10.934228+00:00",
+  "classification": "ticket",
+  "department": "Support",
+  "sentiment": "negative",
+  "confidence_score": 0.916,
+  "summary": "High-severity support ticket from Northwind about intermittent 503 errors on the production Kubernetes cluster prod-eu-west-1. Checkout success rate dropped to 96.9% with estimated revenue impact of $8,400, and the reporter requests an executive update.",
+  "summary_short": "High-severity support ticket from Northwind about intermittent 503 errors on the production Kubernetes cluster prod-eu-west-1. Checkout success rate dropped to 96.9% with estimated revenue impact of $8,400, and the reporter requests an executive update.",
+  "routing_tag": "escalate",
+  "sensitivity": "confidential",
+  "action_items": [
+    "Investigate ingress controller logs around 06:15 UTC",
+    "Confirm correlation with Acme platform maintenance",
+    "Provide ETA for full mitigation"
+  ],
+  "entities": {
+    "people": [
+      "Maria Lopez"
+    ],
+    "organizations": [
+      "Northwind",
+      "Acme"
+    ],
+    "dates": [
+      "2026-05-09"
+    ],
+    "amounts": [
+      "$8,400"
+    ]
+  },
+  "entity_completeness": 1.0,
+  "domain_scenario": "business"
+}
